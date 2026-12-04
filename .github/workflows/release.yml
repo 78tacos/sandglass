@@ -30,11 +30,36 @@ jobs:
         run: |
           chmod +x scripts/install-android-sdk.sh
           ./scripts/install-android-sdk.sh
-      - name: Package APKs
+      - name: Decode release signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for var in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!var:-}" ]]; then
+              echo "Missing required GitHub Actions secret: ${var}" >&2
+              exit 1
+            fi
+          done
+          KEYSTORE_PATH="${RUNNER_TEMP}/sandglass-release.keystore"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "SANDGLASS_KEYSTORE_FILE=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
+      - name: Package signed release APKs
+        env:
+          SANDGLASS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SANDGLASS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SANDGLASS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           VERSION="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
           chmod +x gradlew scripts/build-release.sh
           ./scripts/build-release.sh "$VERSION"
+      - name: Clean up release keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/sandglass-release.keystore"
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -46,4 +71,4 @@ jobs:
             dist/*.apk
             dist/SHA256SUMS
           body: |
-            Android: download `sandglass-*-android-universal-debug.apk` (any device) or the smaller `sandglass-*-android-arm64-v8a-debug.apk` for 64-bit phones. Enable install from unknown sources, then open the APK. These builds are debug-signed for sideloading; they are not Play Store / Play App Signing builds.
+            Android: download `sandglass-*-android-universal-release.apk` (any device) or the smaller `sandglass-*-android-arm64-v8a-release.apk` for 64-bit phones. Enable install from unknown sources, then open the APK. These are non-debuggable release builds signed with the Sandglass release key so future versions upgrade in place; they are not Play Store / Play App Signing builds.

@@ -217,6 +217,39 @@ private fun DrawScope.drawUpperSand(
     )
 }
 
+internal data class LowerSandGeometry(
+    val baseY: Float,
+    val baseHalf: Float,
+    val surfaceY: Float,
+    val surfaceHalf: Float,
+    val moundPeakY: Float,
+)
+
+internal fun computeLowerSandGeometry(
+    elapsed: Float,
+    midY: Float,
+    glassBottom: Float,
+    bulbHalf: Float,
+    neckHalf: Float,
+): LowerSandGeometry? {
+    val clampedElapsed = elapsed.coerceIn(0f, 1f)
+    if (clampedElapsed <= 0.001f) return null
+    val chamber = glassBottom - midY
+    if (chamber <= 0f) return null
+    val surfaceY = lerp(glassBottom - chamber * 0.06f, midY + chamber * 0.08f, clampedElapsed)
+    val t = ((surfaceY - midY) / chamber).coerceIn(0f, 1f)
+    val surfaceHalf = lerp(neckHalf, bulbHalf, t)
+    val mound = chamber * 0.05f * clampedElapsed
+    val moundPeakY = (surfaceY - mound).coerceAtLeast(midY)
+    return LowerSandGeometry(
+        baseY = glassBottom,
+        baseHalf = bulbHalf,
+        surfaceY = surfaceY,
+        surfaceHalf = surfaceHalf,
+        moundPeakY = moundPeakY,
+    )
+}
+
 private fun DrawScope.drawLowerSand(
     elapsed: Float,
     centerX: Float,
@@ -227,25 +260,26 @@ private fun DrawScope.drawLowerSand(
     sand: Color,
     sandDeep: Color,
 ) {
-    if (elapsed <= 0.001f) return
-    val chamber = glassBottom - midY
-    val surfaceY = lerp(glassBottom - chamber * 0.06f, midY + chamber * 0.08f, elapsed)
-    val t = ((surfaceY - midY) / chamber).coerceIn(0f, 1f)
-    val half = lerp(neckHalf, bulbHalf, t)
-    val mound = chamber * 0.05f * elapsed
+    val geometry = computeLowerSandGeometry(
+        elapsed = elapsed,
+        midY = midY,
+        glassBottom = glassBottom,
+        bulbHalf = bulbHalf,
+        neckHalf = neckHalf,
+    ) ?: return
     val path = Path().apply {
-        moveTo(centerX - neckHalf, midY)
-        lineTo(centerX + neckHalf, midY)
-        lineTo(centerX + half, surfaceY)
-        quadraticTo(centerX, surfaceY - mound, centerX - half, surfaceY)
+        moveTo(centerX - geometry.baseHalf, geometry.baseY)
+        lineTo(centerX + geometry.baseHalf, geometry.baseY)
+        lineTo(centerX + geometry.surfaceHalf, geometry.surfaceY)
+        quadraticTo(centerX, geometry.moundPeakY, centerX - geometry.surfaceHalf, geometry.surfaceY)
         close()
     }
     drawPath(
         path,
         Brush.verticalGradient(
             colors = listOf(sand, sandDeep),
-            startY = midY,
-            endY = glassBottom,
+            startY = geometry.moundPeakY,
+            endY = geometry.baseY,
         ),
     )
 }

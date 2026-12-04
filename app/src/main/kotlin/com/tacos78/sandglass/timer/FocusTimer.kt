@@ -1,13 +1,14 @@
 package com.tacos78.sandglass.timer
 
 /**
- * Wall-clock countdown used by the Sandglass UI.
+ * Monotonic-clock countdown used by the Sandglass UI.
  *
- * The clock is injected so unit tests can advance time without waiting.
+ * The clock is injected so Android can supply [android.os.SystemClock.elapsedRealtime]
+ * and unit tests can advance time without waiting.
  */
 class FocusTimer(
     durationMillis: Long = DEFAULT_DURATION_MS,
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = { Math.floorDiv(System.nanoTime(), 1_000_000L) },
 ) {
     private var totalMillis: Long = sanitizeDuration(durationMillis)
     private var remainingMillis: Long = totalMillis

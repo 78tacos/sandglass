@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+val releaseStoreFile = providers.environmentVariable("SANDGLASS_KEYSTORE_FILE").orNull?.takeIf { it.isNotBlank() }
+val releaseStorePassword = providers.environmentVariable("SANDGLASS_KEYSTORE_PASSWORD").orNull?.takeIf { it.isNotBlank() }
+val releaseKeyAlias = providers.environmentVariable("SANDGLASS_KEY_ALIAS").orNull?.takeIf { it.isNotBlank() }
+val releaseKeyPassword = providers.environmentVariable("SANDGLASS_KEY_PASSWORD").orNull?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "com.tacos78.sandglass"
     compileSdk {
@@ -28,9 +33,32 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseStoreFile != null &&
+            releaseStorePassword != null &&
+            releaseKeyAlias != null &&
+            releaseKeyPassword != null
+        ) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            signingConfigs.findByName("release")?.let {
+                signingConfig = it
+            }
         }
     }
 

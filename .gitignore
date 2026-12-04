@@ -15,3 +15,5 @@
 .cxx/
 *.log
 .kotlin/
+*.jks
+*.keystore

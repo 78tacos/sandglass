@@ -12,12 +12,12 @@ Focus timer for Android, drawn as an hourglass. Set a length, start it, and the 
 
 ## Install
 
-[Releases](https://github.com/78tacos/sandglass/releases) include debug-signed APKs for sideloading. They run on Android 8.0 and later. Allow install from unknown sources, then open the APK.
+[Releases](https://github.com/78tacos/sandglass/releases) include signed release APKs for sideloading. They run on Android 8.0 and later. Allow install from unknown sources, then open the APK.
 
-- `sandglass-*-android-universal-debug.apk` for any phone or emulator
-- `sandglass-*-android-arm64-v8a-debug.apk` for 64-bit ARM (smaller)
+- `sandglass-*-android-universal-release.apk` for any phone or emulator
+- `sandglass-*-android-arm64-v8a-release.apk` for 64-bit ARM (smaller)
 
-These are not Play App Signing builds.
+These are signed with the Sandglass release key so future versions upgrade in place, and are not Play App Signing builds.
 
 ## Building
 

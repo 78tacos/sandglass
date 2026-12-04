@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,7 +35,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tacos78.sandglass.R
 import com.tacos78.sandglass.SandglassViewModel
@@ -44,7 +48,6 @@ import com.tacos78.sandglass.timer.TimerSnapshot
 import com.tacos78.sandglass.timer.TimerStatus
 import com.tacos78.sandglass.timer.formatTimer
 import com.tacos78.sandglass.ui.theme.SandglassTheme
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @Composable
@@ -56,12 +59,16 @@ fun SandglassApp(
     val scope = rememberCoroutineScope()
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
     val hapticsEnabled by prefs.enabled.collectAsStateWithLifecycle(initialValue = false)
+    val currentHapticsEnabled by rememberUpdatedState(hapticsEnabled)
+    val lifecycleOwner = LocalLifecycleOwner.current
     val view = LocalView.current
 
-    LaunchedEffect(viewModel, hapticsEnabled) {
-        viewModel.secondTick.collectLatest {
-            if (hapticsEnabled) {
-                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    LaunchedEffect(viewModel, lifecycleOwner, view) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.secondTick.collect {
+                if (currentHapticsEnabled) {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                }
             }
         }
     }
