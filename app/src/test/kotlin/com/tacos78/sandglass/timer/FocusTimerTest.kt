@@ -158,4 +158,24 @@ class FocusTimerTest {
         assertTrue(snap.remainingFraction in 0f..1f)
         assertTrue(snap.elapsedFraction in 0f..1f)
     }
+
+    @Test
+    fun defaultMonotonicClockTracksElapsedTimeOnJvm() {
+        val timer = FocusTimer(durationMillis = 5_000L)
+        timer.start()
+        val snap = timer.tick()
+        assertEquals(TimerStatus.Running, snap.status)
+        assertTrue(snap.remainingMillis in 1L..5_000L)
+    }
+
+    @Test
+    fun backwardClockJumpDoesNotIncreaseRemainingTime() {
+        val clock = FakeClock(now = 10_000L)
+        val timer = FocusTimer(durationMillis = 10_000L, clock = { clock.now })
+        timer.start()
+        clock.advance(2_000L)
+        assertEquals(8_000L, timer.tick().remainingMillis)
+        clock.advance(-5_000L)
+        assertEquals(8_000L, timer.tick().remainingMillis)
+    }
 }

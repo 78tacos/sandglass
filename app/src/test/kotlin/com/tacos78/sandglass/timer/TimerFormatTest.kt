@@ -31,4 +31,15 @@ class TimerFormatTest {
     fun negativeInputIsTreatedAsZero() {
         assertEquals("0:00", formatTimer(-250L))
     }
+
+    @Test
+    fun displayedSecondsMatchesCeilingFormatting() {
+        assertEquals(5L, displayedSeconds(5_000L))
+        assertEquals(5L, displayedSeconds(4_950L))
+        assertEquals(5L, displayedSeconds(4_001L))
+        assertEquals(4L, displayedSeconds(4_000L))
+        assertEquals(1L, displayedSeconds(1L))
+        assertEquals(0L, displayedSeconds(0L))
+        assertEquals(0L, displayedSeconds(-50L))
+    }
 }
