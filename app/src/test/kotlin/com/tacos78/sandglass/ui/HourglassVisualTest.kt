@@ -1,12 +1,27 @@
 package com.tacos78.sandglass.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HourglassVisualTest {
+    @Test
+    fun isPouringOnlyWhenRunningBetweenZeroAndOne() {
+        assertFalse(isPouring(running = false, remainingFraction = 0.5f))
+        assertFalse(isPouring(running = false, remainingFraction = 1f))
+        assertFalse(isPouring(running = false, remainingFraction = 0f))
+        assertFalse(isPouring(running = true, remainingFraction = 0f))
+        assertFalse(isPouring(running = true, remainingFraction = 1f))
+        assertFalse(isPouring(running = true, remainingFraction = -0.1f))
+        assertFalse(isPouring(running = true, remainingFraction = 1.2f))
+        assertTrue(isPouring(running = true, remainingFraction = 0.5f))
+        assertTrue(isPouring(running = true, remainingFraction = 0.001f))
+        assertTrue(isPouring(running = true, remainingFraction = 0.999f))
+    }
+
     @Test
     fun returnsNullWhenElapsedIsAtOrBelowThreshold() {
         assertNull(
