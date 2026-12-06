@@ -38,18 +38,13 @@ fun HourglassVisual(
     val glass = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
     val glassFill = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.35f)
 
-    val grainPhase by rememberInfiniteTransition(label = "sand-fall").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1100, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "grain-phase",
-    )
-
     val remaining = remainingFraction.coerceIn(0f, 1f)
-    val pouring = running && remaining > 0f && remaining < 1f
+    val pouring = isPouring(running = running, remainingFraction = remaining)
+    val grainPhase = if (pouring) {
+        rememberGrainPhase()
+    } else {
+        0f
+    }
 
     Canvas(
         modifier = modifier
@@ -165,6 +160,25 @@ fun HourglassVisual(
             cornerRadius = capRadius,
         )
     }
+}
+
+internal fun isPouring(running: Boolean, remainingFraction: Float): Boolean {
+    val remaining = remainingFraction.coerceIn(0f, 1f)
+    return running && remaining > 0f && remaining < 1f
+}
+
+@Composable
+private fun rememberGrainPhase(): Float {
+    val phase by rememberInfiniteTransition(label = "sand-fall").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "grain-phase",
+    )
+    return phase
 }
 
 private fun bulbPath(
