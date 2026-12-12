@@ -1,5 +1,6 @@
 package com.tacos78.sandglass.ui
 
+import androidx.compose.runtime.mutableFloatStateOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -20,6 +21,18 @@ class HourglassVisualTest {
         assertTrue(isPouring(running = true, remainingFraction = 0.5f))
         assertTrue(isPouring(running = true, remainingFraction = 0.001f))
         assertTrue(isPouring(running = true, remainingFraction = 0.999f))
+    }
+
+    @Test
+    fun resolveGrainPhaseReadsLatestStateValueOnlyWhilePouring() {
+        val phaseState = mutableFloatStateOf(0.15f)
+        assertEquals(0.15f, resolveGrainPhase(pouring = true, phaseState = phaseState)!!, 0.0001f)
+
+        phaseState.floatValue = 0.72f
+        assertEquals(0.72f, resolveGrainPhase(pouring = true, phaseState = phaseState)!!, 0.0001f)
+
+        assertNull(resolveGrainPhase(pouring = false, phaseState = phaseState))
+        assertNull(resolveGrainPhase(pouring = true, phaseState = null))
     }
 
     @Test

@@ -10,7 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -40,10 +40,10 @@ fun HourglassVisual(
 
     val remaining = remainingFraction.coerceIn(0f, 1f)
     val pouring = isPouring(running = running, remainingFraction = remaining)
-    val grainPhase = if (pouring) {
-        rememberGrainPhase()
+    val grainPhaseState = if (pouring) {
+        rememberGrainPhaseState()
     } else {
-        0f
+        null
     }
 
     Canvas(
@@ -117,12 +117,12 @@ fun HourglassVisual(
             )
         }
 
-        if (pouring) {
+        resolveGrainPhase(pouring = pouring, phaseState = grainPhaseState)?.let { phase ->
             drawFallingSand(
                 centerX = centerX,
                 midY = midY,
                 glassBottom = glassBottom,
-                phase = grainPhase,
+                phase = phase,
                 sand = sand,
             )
         }
@@ -167,9 +167,12 @@ internal fun isPouring(running: Boolean, remainingFraction: Float): Boolean {
     return running && remaining > 0f && remaining < 1f
 }
 
+internal fun resolveGrainPhase(pouring: Boolean, phaseState: State<Float>?): Float? =
+    if (pouring) phaseState?.value else null
+
 @Composable
-private fun rememberGrainPhase(): Float {
-    val phase by rememberInfiniteTransition(label = "sand-fall").animateFloat(
+private fun rememberGrainPhaseState(): State<Float> =
+    rememberInfiniteTransition(label = "sand-fall").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -178,8 +181,6 @@ private fun rememberGrainPhase(): Float {
         ),
         label = "grain-phase",
     )
-    return phase
-}
 
 private fun bulbPath(
     centerX: Float,
